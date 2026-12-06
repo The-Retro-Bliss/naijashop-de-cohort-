@@ -28,7 +28,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests psycopg2-binary python-dotenv
 
-                - name: Test ExchangeRate API
+      - name: Test ExchangeRate API
         run: |
           python -c "import requests; r=requests.get('https://api.exchangerate.fun/latest', params={'base':'USD'}, timeout=20); print('STATUS:', r.status_code); print('SERVER:', r.headers.get('server')); print('CONTENT:', r.headers.get('content-type')); print('RESPONSE:', r.text[:1200])"
 
@@ -37,4 +37,3 @@ jobs:
           POSTGRES_DSN: ${{ secrets.POSTGRES_DSN }}
         run: |
           python ingest_exchange_rate.py --base_currency USD --quote_currency NGN
-
