@@ -32,7 +32,9 @@ API_URL = "https://open.er-api.com/v6/latest"
 
 # SQL statement to create the exchange_rates table
 CREATE_TABLE_SQL = """
-CREATE TABLE IF NOT EXISTS exchange_rates (
+CREATE SCHEMA IF NOT EXISTS raw;
+
+CREATE TABLE IF NOT EXISTS raw.exchange_rates (
     id              SERIAL PRIMARY KEY,
     base_currency   VARCHAR(3) NOT NULL,
     quote_currency  VARCHAR(3) NOT NULL,
@@ -45,7 +47,7 @@ CREATE TABLE IF NOT EXISTS exchange_rates (
 
 # SQL statement to insert exchange rate data
 INSERT_SQL = """
-INSERT INTO exchange_rates
+INSERT INTO raw.exchange_rates
 (base_currency, quote_currency, rate, fetched_at, source)
 VALUES (%s, %s, %s, %s, %s)
 """
