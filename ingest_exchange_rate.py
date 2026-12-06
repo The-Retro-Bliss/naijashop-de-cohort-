@@ -3,7 +3,7 @@
 Naijastores Currency Exchange Rate Ingestor
 
 What does it do?
-1. Fetches the USD to NGN exchange rate from ExchangeRate.fun.
+1. Fetches the USD to NGN exchange rate from ExchangeRate-API.
 2. Extracts and validates the exchange rate.
 3. Records when the data was fetched.
 4. Loads the exchange rate into PostgreSQL.
@@ -27,7 +27,7 @@ load_dotenv()
 
 
 # API endpoint
-API_URL = "https://api.exchangerate.fun/latest"
+API_URL = "https://open.er-api.com/v6/latest"
 
 
 # SQL statement to create the exchange_rates table
@@ -38,7 +38,7 @@ CREATE TABLE IF NOT EXISTS exchange_rates (
     quote_currency  VARCHAR(3) NOT NULL,
     rate            NUMERIC(14, 6) NOT NULL,
     fetched_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
-    source          VARCHAR(60) NOT NULL DEFAULT 'exchangerate.fun'
+    source          VARCHAR(60) NOT NULL DEFAULT 'open.er-api.com'
 );
 """
 
@@ -53,18 +53,23 @@ VALUES (%s, %s, %s, %s, %s)
 
 def fetch_rate(base_currency: str, quote_currency: str) -> dict:
     """
-    Fetches the exchange rate from ExchangeRate.fun.
+    Fetches the exchange rate from ExchangeRate-API.
     """
 
     resp = requests.get(
-        API_URL,
-        params={"base": base_currency},
-        timeout=10,
+        f"{API_URL}/{base_currency}",
+        timeout=20,
     )
 
     resp.raise_for_status()
 
     data = resp.json()
+
+    # Check whether the API request was successful
+    if data.get("result") != "success":
+        raise ValueError(
+            f"API request was unsuccessful: {data}"
+        )
 
     # Check whether the API returned exchange rates
     if "rates" not in data:
@@ -78,6 +83,7 @@ def fetch_rate(base_currency: str, quote_currency: str) -> dict:
             f"{quote_currency} not found in API response"
         )
 
+    # Extract the exchange rate
     rate = data["rates"][quote_currency]
 
     # Validate the exchange rate
@@ -85,10 +91,10 @@ def fetch_rate(base_currency: str, quote_currency: str) -> dict:
         raise ValueError(f"Invalid exchange rate: {rate}")
 
     return {
-        "base": data["base"],
+        "base": data["base_code"],
         "quote": quote_currency,
         "rate": rate,
-        "date": data.get("date"),
+        "date": data.get("time_last_update_utc"),
     }
 
 
@@ -121,7 +127,7 @@ def load_to_postgres(
                         quote_currency,
                         rate,
                         fetched_at,
-                        "exchangerate.fun",
+                        "open.er-api.com",
                     ),
                 )
 
