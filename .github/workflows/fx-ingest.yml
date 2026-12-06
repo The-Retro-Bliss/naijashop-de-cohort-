@@ -30,7 +30,29 @@ jobs:
 
       - name: Test ExchangeRate API
         run: |
-          python -c "import requests; r=requests.get('https://api.exchangerate.fun/latest', params={'base':'USD'}, timeout=20); print('STATUS:', r.status_code); print('SERVER:', r.headers.get('server')); print('CONTENT:', r.headers.get('content-type')); print('RESPONSE:', r.text[:1200])"
+          python - <<'PY'
+          import requests
+
+          url = "https://open.er-api.com/v6/latest/USD"
+          response = requests.get(url, timeout=20)
+
+          print("STATUS:", response.status_code)
+          response.raise_for_status()
+
+          data = response.json()
+
+          print("RESULT:", data.get("result"))
+          print("BASE:", data.get("base_code"))
+          print("USD TO NGN:", data.get("rates", {}).get("NGN"))
+
+          if data.get("result") != "success":
+              raise ValueError("Exchange rate API request failed")
+
+          if not data.get("rates", {}).get("NGN"):
+              raise ValueError("NGN rate not found")
+
+          print("API test successful")
+          PY
 
       - name: Ingest exchange rate into Neon
         env:
