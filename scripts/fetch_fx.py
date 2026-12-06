@@ -4,7 +4,7 @@ import os
 import requests
 from sqlalchemy import create_engine, text
 
-url = "https://open.er-api.com/v6/latest/USD"
+url = "https://api.exchangerate.fun/latest"
 rate = requests.get(url, timeout=30).json()["rates"]["NGN"]
 today = dt.date.today()
 
